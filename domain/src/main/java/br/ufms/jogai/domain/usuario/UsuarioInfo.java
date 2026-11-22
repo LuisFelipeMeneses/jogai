@@ -18,6 +18,10 @@ public record UsuarioInfo(
         double notaAvaliacaoComodante,
         double notaAvaliacaoComodatario
 ) {
+    public UsuarioInfo {
+        id = Validar.notNull(id, "O id do usuário não pode ser nulo");
+    }
+
     /**
      * Cria a projeção a partir dos dados atuais de um usuário.
      */

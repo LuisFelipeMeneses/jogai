@@ -6,6 +6,7 @@ import br.ufms.jogai.domain.jogo.CategoriaJogo;
 import br.ufms.jogai.domain.jogo.Jogo;
 import com.google.cloud.firestore.annotation.DocumentId;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -24,7 +25,7 @@ public record JogoDocument(
         Integer idadeMaxima,
         Long duracaoMinima,
         Long duracaoMaxima,
-        Set<String> categorias,
+        List<String> categorias,
         String descricao,
         boolean ativo
 ) implements EntityDocument<Jogo> {
@@ -43,7 +44,7 @@ public record JogoDocument(
                 jogo.getTempoMaximoEstimado().toMinutes(),
                 jogo.getCategorias().stream()
                         .map(CategoriaJogo::getTag)
-                        .collect(Collectors.toUnmodifiableSet()),
+                        .toList(),
                 jogo.getDescricao(),
                 jogo.isAtivo()
         );

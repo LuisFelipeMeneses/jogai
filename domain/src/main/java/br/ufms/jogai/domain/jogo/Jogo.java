@@ -235,7 +235,7 @@ public class Jogo extends Entidade<UUID> {
         public Builder nomeEditoraLancamento(String nome, String editora, Integer anoLancamento) {
             this.nome = nome;
             this.editora = editora;
-            this.anoLancamento = anoLancamento != null ? Year.of(anoLancamento) : null;
+            this.anoLancamento = Validar.anoLancamentoJogo(anoLancamento);
             return this;
         }
 
@@ -265,6 +265,9 @@ public class Jogo extends Entidade<UUID> {
         public Builder categorias(CategoriaJogo... categorias) {
             if (categorias == null) {
                 throw new IllegalArgumentException("As categorias não podem ser nulas");
+            }
+            if (Arrays.stream(categorias).anyMatch(Objects::isNull)) {
+                throw new IllegalArgumentException("A categoria não pode ser nula");
             }
             return categorias(Set.of(categorias));
         }

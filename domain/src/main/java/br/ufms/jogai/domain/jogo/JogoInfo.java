@@ -8,7 +8,7 @@ import java.util.UUID;
 public record JogoInfo(UUID id, String nome, String editora, Set<CategoriaJogo> categorias) {
 
     public JogoInfo {
-        id = Validar.uuid(id);
+        id = Validar.notNull(id, "O id do jogo não pode ser nulo");
     }
 
     public JogoInfo(Jogo jogo) {

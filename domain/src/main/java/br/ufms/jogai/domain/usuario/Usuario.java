@@ -93,7 +93,7 @@ public class Usuario extends Entidade<UUID> {
      * @param email email
      */
     public void setEmail(String email) {
-        this.email = Validar.email(email);
+        this.email = Validar.email(Objects.requireNonNull(email, "O email não pode ser nulo"));
     }
 
     /**

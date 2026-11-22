@@ -394,10 +394,10 @@ public class Validar {
     private static String nomeCatalogo(String valor, String campo, int minimo, int maximo) {
         return new ValidadorString(campo, valor, v -> v)
                 .validarCaracteresDeControle()
-                .validarNaoEmBranco()
                 .validarNulo()
+                .validarNaoEmBranco()
                 .validarTamanho(minimo, maximo)
-                .getValor(ValidadorString::removerEspacosAdicionais);
+                .getValor(v -> ValidadorString.removerEspacosAdicionais(v.strip()));
     }
 
     public static <T> Set<T> categoriasJogo(Set<T> categorias) {
@@ -414,7 +414,7 @@ public class Validar {
      * @return o ano de lançamento validado, podendo ser nulo
      */
     public static Year anoLancamentoJogo(Integer anoLancamento) {
-        return anoLancamentoJogo(anoLancamento == null ? null : Year.of(anoLancamento));
+        return anoLancamentoJogo(converterAno(anoLancamento));
     }
 
     /**
@@ -425,7 +425,17 @@ public class Validar {
      * @return o ano de lançamento validado, podendo ser nulo quando não obrigatório
      */
     public static Year anoLancamentoJogo(Integer anoLancamento, boolean obrigatorio) {
-        return anoLancamentoJogo(anoLancamento == null ? null : Year.of(anoLancamento), obrigatorio);
+        return anoLancamentoJogo(converterAno(anoLancamento), obrigatorio);
+    }
+
+    private static Year converterAno(Integer anoLancamento) {
+        if (anoLancamento == null) {
+            return null;
+        }
+        if (anoLancamento < Year.MIN_VALUE || anoLancamento > Year.MAX_VALUE) {
+            throw new IllegalArgumentException("Ano de lançamento inválido");
+        }
+        return Year.of(anoLancamento);
     }
 
     /**
@@ -448,9 +458,12 @@ public class Validar {
      * @throws IllegalArgumentException caso o ano seja inválido ou futuro
      */
     public static Year anoLancamentoJogo(Year anoLancamento, boolean obrigatorio) {
+        if (obrigatorio && anoLancamento == null) {
+            throw new IllegalArgumentException("Ano de lançamento com valor nulo");
+        }
         return estaEntrePeriodo(
                 "Ano de lançamento",
-                Year.of(Year.MIN_VALUE), anoLancamento, Year.now(),
+                Year.of(1), anoLancamento, Year.now(),
                 obrigatorio
         );
     }
