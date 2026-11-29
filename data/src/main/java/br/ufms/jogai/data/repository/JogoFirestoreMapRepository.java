@@ -104,4 +104,17 @@ public class JogoFirestoreMapRepository extends FirestoreMapRepository<Jogo, UUI
     public CompletableFuture<Page<Jogo, UUID>> listarPorNome(String nome, int pageSize, UUID afterTag) {
         return queryPage(collection.whereEqualTo("nome", nome), pageSize, afterTag);
     }
+
+    @Override
+    public CompletableFuture<Page<Jogo, UUID>> listarPorCategoria(String categoriaId, int pageSize, UUID afterId) {
+        Objects.requireNonNull(categoriaId, "ID da categoria não pode ser nulo");
+        DocumentReference reference = db.collection(CategoriaFirestoreMapRepository.COLLECTION_PATH)
+                .document(categoriaId);
+        return queryPage(collection.whereEqualTo("categorias", reference), pageSize, afterId);
+    }
+
+    @Override
+    public CompletableFuture<Page<Jogo, UUID>> listarPorAtivo(boolean ativo, int pageSize, UUID afterId) {
+        return queryPage(collection.whereEqualTo("ativo", ativo), pageSize, afterId);
+    }
 }

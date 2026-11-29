@@ -13,12 +13,10 @@ import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.Timestamp;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
-import java.util.Set;
 
 public class EmprestimoFirestorePojoRepository extends FirestorePojoRepository<Emprestimo, UUID, EmprestimoDocument>
         implements EmprestimoRepository {
@@ -56,6 +54,16 @@ public class EmprestimoFirestorePojoRepository extends FirestorePojoRepository<E
     }
 
     @Override
+    public CompletableFuture<Page<Emprestimo, UUID>> listarEmAndamento(int pageSize, UUID afterId) {
+        return queryPage(collection
+                .whereIn("status", List.of(
+                        StatusEmprestimo.ATIVO.name(),
+                        StatusEmprestimo.ATRASADO.name(),
+                        StatusEmprestimo.AGUARDANDO_RESOLUCAO.name()
+                )), pageSize, afterId);
+    }
+
+    @Override
     public CompletableFuture<Page<Emprestimo, UUID>> listarPorTomador(
             UUID tomadorId, int pageSize, UUID afterId
     ) {
@@ -76,6 +84,42 @@ public class EmprestimoFirestorePojoRepository extends FirestorePojoRepository<E
     }
 
     @Override
+    public CompletableFuture<Page<Emprestimo, UUID>> listarPorPeriodo(Instant inicio, Instant fim, int pageSize, UUID afterId) {
+        Objects.requireNonNull(inicio, "Instante de início não pode ser nulo");
+        Objects.requireNonNull(fim, "Instante de fim não pode ser nulo");
+        return queryPage(collection
+                .whereGreaterThanOrEqualTo("dataEmprestimo", toTimestamp(inicio))
+                .whereLessThanOrEqualTo("dataEmprestimo", toTimestamp(fim))
+                .orderBy("dataEmprestimo"), pageSize, afterId);
+    }
+
+    @Override
+    public CompletableFuture<Page<Emprestimo, UUID>> listarPorTomadorEPeriodo(UUID tomadorId, Instant inicio, Instant fim, int pageSize, UUID afterId) {
+        Objects.requireNonNull(tomadorId, "Tomador não pode ser nulo");
+        Objects.requireNonNull(inicio, "Instante de início não pode ser nulo");
+        Objects.requireNonNull(fim, "Instante de fim não pode ser nulo");
+        DocumentReference reference = db.collection(UsuarioFirestoreMapRepository.COLLECTION_PATH)
+                .document(tomadorId.toString());
+        return queryPage(collection.whereEqualTo("tomadorId", reference)
+                .whereGreaterThanOrEqualTo("dataEmprestimo", toTimestamp(inicio))
+                .whereLessThanOrEqualTo("dataEmprestimo", toTimestamp(fim))
+                .orderBy("dataEmprestimo"), pageSize, afterId);
+    }
+
+    @Override
+    public CompletableFuture<Page<Emprestimo, UUID>> listarPorProprietarioEPeriodo(UUID proprietarioId, Instant inicio, Instant fim, int pageSize, UUID afterId) {
+        Objects.requireNonNull(proprietarioId, "Proprietário não pode ser nulo");
+        Objects.requireNonNull(inicio, "Instante de início não pode ser nulo");
+        Objects.requireNonNull(fim, "Instante de fim não pode ser nulo");
+        DocumentReference reference = db.collection(UsuarioFirestoreMapRepository.COLLECTION_PATH)
+                .document(proprietarioId.toString());
+        return queryPage(collection.whereEqualTo("proprietarioId", reference)
+                .whereGreaterThanOrEqualTo("dataEmprestimo", toTimestamp(inicio))
+                .whereLessThanOrEqualTo("dataEmprestimo", toTimestamp(fim))
+                .orderBy("dataEmprestimo"), pageSize, afterId);
+    }
+
+    @Override
     public CompletableFuture<Page<Emprestimo, UUID>> listarAtrasados(
             LocalDate dataReferencia, int pageSize, UUID afterId
     ) {
@@ -93,5 +137,16 @@ public class EmprestimoFirestorePojoRepository extends FirestorePojoRepository<E
                         .toList(),
                 page.nextCursor()
         ));
+    }
+
+    @Override
+    public CompletableFuture<Page<Emprestimo, UUID>> listarAtrasados(Instant instanteReferencia, int pageSize, UUID afterId) {
+        Objects.requireNonNull(instanteReferencia, "Instante de referência não pode ser nulo");
+        return queryPage(collection
+                        .whereLessThan("dataPrevistaDevolucao", toTimestamp(instanteReferencia))
+                        .orderBy("dataPrevistaDevolucao"),
+                pageSize,
+                afterId
+        );
     }
 }

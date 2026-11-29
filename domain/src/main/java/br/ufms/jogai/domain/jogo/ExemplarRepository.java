@@ -25,8 +25,46 @@ public interface ExemplarRepository extends Repository<Exemplar, UUID> {
         return listarPorProprietario(proprietarioId, DEFAULT_PAGE_SIZE);
     }
 
+    default CompletableFuture<Page<Exemplar, UUID>> listarPorProprietario(UUID proprietarioId) {
+        return listarPorProprietario(proprietarioId, DEFAULT_PAGE_SIZE);
+    }
+
     default CompletableFuture<Page<Exemplar, UUID>> listarPorProprietario(String proprietarioId, int pageSize) {
         return listarPorProprietario(proprietarioId, pageSize, null);
     }
-    CompletableFuture<Page<Exemplar, UUID>> listarPorProprietario(String proprietarioId, int pageSize, UUID afterTag);
+
+    default CompletableFuture<Page<Exemplar, UUID>> listarPorProprietario(UUID proprietarioId, int pageSize) {
+        return listarPorProprietario(proprietarioId, pageSize, null);
+    }
+
+    default CompletableFuture<Page<Exemplar, UUID>> listarPorProprietario(
+            UUID proprietarioId, int pageSize, UUID afterId) {
+        return listarPorProprietario(proprietarioId.toString(), pageSize, afterId);
+    }
+
+    CompletableFuture<Page<Exemplar, UUID>> listarPorProprietario(
+            String proprietarioId, int pageSize, UUID afterId);
+
+    default CompletableFuture<Page<Exemplar, UUID>> listarPorJogo(UUID jogoId) {
+        return listarPorJogo(jogoId, DEFAULT_PAGE_SIZE);
+    }
+
+    default CompletableFuture<Page<Exemplar, UUID>> listarPorJogo(UUID jogoId, int pageSize) {
+        return listarPorJogo(jogoId, pageSize, null);
+    }
+
+    CompletableFuture<Page<Exemplar, UUID>> listarPorJogo(UUID jogoId, int pageSize, UUID afterId);
+
+    default CompletableFuture<Page<Exemplar, UUID>> listarPorEstadoConservacao(
+            EstadoConservacao estadoConservacao) {
+        return listarPorEstadoConservacao(estadoConservacao, DEFAULT_PAGE_SIZE);
+    }
+
+    default CompletableFuture<Page<Exemplar, UUID>> listarPorEstadoConservacao(
+            EstadoConservacao estadoConservacao, int pageSize) {
+        return listarPorEstadoConservacao(estadoConservacao, pageSize, null);
+    }
+
+    CompletableFuture<Page<Exemplar, UUID>> listarPorEstadoConservacao(
+            EstadoConservacao estadoConservacao, int pageSize, UUID afterId);
 }

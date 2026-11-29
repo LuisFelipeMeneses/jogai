@@ -48,4 +48,20 @@ public class ItemEmprestimoFirestorePojoRepository extends FirestorePojoReposito
                 .document(emprestimoId.toString());
         return queryPage(collection.whereEqualTo("emprestimoId", reference).orderBy("emprestimoId"), pageSize, afterId);
     }
+
+    @Override
+    public CompletableFuture<Optional<ItemEmprestimo>> buscarPendentePorExemplar(UUID exemplarId) {
+        Objects.requireNonNull(exemplarId, "Exemplar não pode ser nulo");
+        DocumentReference reference = db.collection(ExemplarFirestoreMapRepository.COLLECTION_PATH)
+                .document(exemplarId.toString());
+        return queryOne(collection.whereEqualTo("exemplarId", reference).whereEqualTo("dataDevolucao", null));
+    }
+
+    @Override
+    public CompletableFuture<Page<ItemEmprestimo, UUID>> listarHistoricoPorExemplar(UUID exemplarId, int pageSize, UUID afterId) {
+        Objects.requireNonNull(exemplarId, "Exemplar não pode ser nulo");
+        DocumentReference reference = db.collection(ExemplarFirestoreMapRepository.COLLECTION_PATH)
+                .document(exemplarId.toString());
+        return queryPage(collection.whereEqualTo("exemplarId", reference).orderBy("dataDevolucao"), pageSize, afterId);
+    }
 }

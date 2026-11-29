@@ -48,4 +48,17 @@ public class JogoFirestorePojoRepository extends FirestorePojoRepository<Jogo, U
                 .whereLessThanOrEqualTo("nome", nome + "\uf8ff")
                 .orderBy("nome"), pageSize, afterId);
     }
+
+    @Override
+    public CompletableFuture<Page<Jogo, UUID>> listarPorCategoria(String categoriaId, int pageSize, UUID afterId) {
+        Objects.requireNonNull(categoriaId, "ID da categoria não pode ser nulo");
+        DocumentReference reference = db.collection(CategoriaFirestoreMapRepository.COLLECTION_PATH)
+                .document(categoriaId);
+        return queryPage(collection.whereEqualTo("categorias", reference), pageSize, afterId);
+    }
+
+    @Override
+    public CompletableFuture<Page<Jogo, UUID>> listarPorAtivo(boolean ativo, int pageSize, UUID afterId) {
+        return queryPage(collection.whereEqualTo("ativo", ativo), pageSize, afterId);
+    }
 }

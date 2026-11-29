@@ -20,4 +20,18 @@ public interface ItemEmprestimoRepository extends Repository<ItemEmprestimo, UUI
     }
 
     CompletableFuture<Page<ItemEmprestimo, UUID>> listarPorEmprestimo(UUID emprestimoId, int pageSize, UUID afterId);
+
+    CompletableFuture<Optional<ItemEmprestimo>> buscarPendentePorExemplar(UUID exemplarId);
+
+    default CompletableFuture<Page<ItemEmprestimo, UUID>> listarHistoricoPorExemplar(UUID exemplarId) {
+        return listarHistoricoPorExemplar(exemplarId, DEFAULT_PAGE_SIZE);
+    }
+
+    default CompletableFuture<Page<ItemEmprestimo, UUID>> listarHistoricoPorExemplar(
+            UUID exemplarId, int pageSize) {
+        return listarHistoricoPorExemplar(exemplarId, pageSize, null);
+    }
+
+    CompletableFuture<Page<ItemEmprestimo, UUID>> listarHistoricoPorExemplar(
+            UUID exemplarId, int pageSize, UUID afterId);
 }

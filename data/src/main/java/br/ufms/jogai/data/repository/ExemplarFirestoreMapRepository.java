@@ -109,4 +109,29 @@ public class ExemplarFirestoreMapRepository extends FirestoreMapRepository<Exemp
                 afterTag
         );
     }
+
+    @Override
+    public CompletableFuture<Page<Exemplar, UUID>> listarPorJogo(UUID jogoId, int pageSize, UUID afterId) {
+        Objects.requireNonNull(jogoId, "ID do jogo não pode ser nulo");
+        DocumentReference ref =
+                db.collection(JogoFirestoreMapRepository.COLLECTION_PATH)
+                        .document(jogoId.toString());
+        return queryPage(
+                collection.whereEqualTo("jogoId", ref)
+                        .orderBy("jogoId"),
+                pageSize,
+                afterId
+        );
+    }
+
+    @Override
+    public CompletableFuture<Page<Exemplar, UUID>> listarPorEstadoConservacao(EstadoConservacao estadoConservacao, int pageSize, UUID afterId) {
+        Objects.requireNonNull(estadoConservacao, "Estado de conservação não pode ser nulo");
+        return queryPage(
+                collection.whereEqualTo("estadoConservacao", estadoConservacao.name())
+                        .orderBy("estadoConservacao"),
+                pageSize,
+                afterId
+        );
+    }
 }
