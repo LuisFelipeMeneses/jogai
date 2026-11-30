@@ -242,8 +242,11 @@ public abstract class AbstractFirestoreRepository<E extends Entidade<ID>, ID ext
         if (uniqueFields.isEmpty()) return Map.of();
         Map<String, String> values = HashMap.newHashMap(uniqueFields.size());
         for (String field : uniqueFields) {
-            if (!(data.get(field) instanceof String value)) {
-                throw new IllegalArgumentException("Unique field " + field + " must be a required String");
+            Object raw = data.get(field);
+            // Optional unique values (for example, a user's phone) are simply not reserved.
+            if (raw == null) continue;
+            if (!(raw instanceof String value)) {
+                throw new IllegalArgumentException("Unique field " + field + " must be a String when present");
             }
             values.put(field, value);
         }

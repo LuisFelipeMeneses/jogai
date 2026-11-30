@@ -130,8 +130,9 @@ public abstract class FirestorePojoRepository<
         for (String field : uniqueFields()) {
             try {
                 Object value = uniqueAccessors.get(field).invoke(document);
+                if (value == null) continue; // Optional unique values are not reserved.
                 if (!(value instanceof String string)) {
-                    throw new IllegalArgumentException("Unique field " + field + " must be a required String");
+                    throw new IllegalArgumentException("Unique field " + field + " must be a String when present");
                 }
                 values.put(field, string);
             } catch (IllegalAccessException | InvocationTargetException error) {
@@ -147,10 +148,7 @@ public abstract class FirestorePojoRepository<
         Map<String, String> values = HashMap.newHashMap(uniqueFields().size());
         for (String field : uniqueFields()) {
             String value = snapshot.getString(field);
-            if (value == null) {
-                throw new IllegalArgumentException("Unique field " + field + " must be a required String");
-            }
-            values.put(field, value);
+            if (value != null) values.put(field, value); // Absent optional unique values have no reservation.
         }
         return values;
     }

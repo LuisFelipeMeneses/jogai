@@ -26,10 +26,10 @@ public class CategoriaFirestoreMapRepository extends FirestoreMapRepository<Cate
 
     @Override
     protected Map<String, Object> entityToMap(CategoriaJogo entity) {
-        return Map.of(
-                "nome", entity.getNome(),
-                "descricao", entity.getDescricao()
-        );
+        Map<String, Object> data = new HashMap<>();
+        data.put("nome", entity.getNome());
+        data.put("descricao", entity.getDescricao());
+        return data;
     }
 
     @Override
@@ -48,6 +48,8 @@ public class CategoriaFirestoreMapRepository extends FirestoreMapRepository<Cate
 
     @Override
     public CompletableFuture<Page<CategoriaJogo, String>> listarPorNome(String nome, int pageSize, String afterTag) {
-        return queryPage(collection.whereEqualTo("nome", nome), pageSize, afterTag);
+        Objects.requireNonNull(nome);
+        return queryPage(collection.whereGreaterThanOrEqualTo("nome", nome)
+                .whereLessThanOrEqualTo("nome", nome + "\uf8ff").orderBy("nome"), pageSize, afterTag);
     }
 }

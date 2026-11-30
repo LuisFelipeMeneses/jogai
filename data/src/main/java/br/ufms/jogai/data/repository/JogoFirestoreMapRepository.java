@@ -26,27 +26,26 @@ public class JogoFirestoreMapRepository extends FirestoreMapRepository<Jogo, UUI
     }
 
     public JogoFirestoreMapRepository(Firestore firestore) {
-        super(requireFirestore(firestore).collection(COLLECTION_PATH), Set.of("nome"));
+        super(requireFirestore(firestore).collection(COLLECTION_PATH), Set.of());
     }
 
     @Override
     protected Map<String, Object> entityToMap(Jogo entity) {
-        return Map.ofEntries(
-                Map.entry("nome", entity.getNome()),
-                Map.entry("editora", entity.getEditora()),
-                Map.entry("anoLancamento", entity.getAnoLancamento().getValue()),
-                Map.entry("minimoJogadores", entity.getMinimoJogadores()),
-                Map.entry("maximoJogadores", entity.getMaximoJogadores()),
-                Map.entry("idadeMinima", entity.getIdadeMinimaRecomendada()),
-                Map.entry("idadeMaxima", entity.getIdadeMaximaRecomendada()),
-                Map.entry("duracaoMinima", entity.getTempoMinimoEstimado().toMinutes()),
-                Map.entry("duracaoMaxima", entity.getTempoMaximoEstimado().toMinutes()),
-                Map.entry("categorias", entity.getCategorias().stream()
-                        .map(c -> db.collection(CategoriaFirestoreMapRepository.COLLECTION_PATH).document(c.getTag()))
-                        .toList()),
-                Map.entry("descricao", entity.getDescricao()),
-                Map.entry("ativo", entity.isAtivo())
-        );
+        Map<String, Object> data = new HashMap<>();
+        data.put("nome", entity.getNome());
+        data.put("editora", entity.getEditora());
+        data.put("anoLancamento", entity.getAnoLancamento() == null ? null : entity.getAnoLancamento().getValue());
+        data.put("minimoJogadores", entity.getMinimoJogadores());
+        data.put("maximoJogadores", entity.getMaximoJogadores());
+        data.put("idadeMinima", entity.getIdadeMinimaRecomendada());
+        data.put("idadeMaxima", entity.getIdadeMaximaRecomendada());
+        data.put("duracaoMinima", entity.getTempoMinimoEstimado().toMinutes());
+        data.put("duracaoMaxima", entity.getTempoMaximoEstimado().toMinutes());
+        data.put("categorias", entity.getCategorias().stream().map(CategoriaJogo::getTag).toList());
+        data.put("descricao", entity.getDescricao());
+        data.put("dataCadastro", toTimestamp(entity.getDataCadastro()));
+        data.put("ativo", entity.isAtivo());
+        return data;
     }
 
     @Override
@@ -60,17 +59,18 @@ public class JogoFirestoreMapRepository extends FirestoreMapRepository<Jogo, UUI
                                     requiredUUID(doc),
                                     requiredBoolean(doc, "ativo")
                             )
+                            .dataCadastro(requiredInstant(doc, "dataCadastro"))
                             .nomeEditoraLancamento(requiredString(doc, "nome"),
                                     optionalString(doc, "editora"),
-                                    requiredInt(doc, "anoLancamento"))
+                                    optionalInt(doc, "anoLancamento"))
                             .numeroJogadores(requiredInt(doc, "minimoJogadores"),
                                     requiredInt(doc, "maximoJogadores"))
                             .faixaEtaria(requiredInt(doc, "idadeMinima"),
-                                    requiredInt(doc, "idadeMaxima"))
+                                    optionalInt(doc, "idadeMaxima"))
                             .duracaoPartida(requiredInt(doc, "duracaoMinima"),
                                     requiredInt(doc, "duracaoMaxima"))
                             .categorias(categorias)
-                            .descricao(optionalString(doc, "descricao"))
+                            .descricao(requiredString(doc, "descricao"))
                             .build();
                 });
     }
@@ -102,15 +102,14 @@ public class JogoFirestoreMapRepository extends FirestoreMapRepository<Jogo, UUI
 
     @Override
     public CompletableFuture<Page<Jogo, UUID>> listarPorNome(String nome, int pageSize, UUID afterTag) {
-        return queryPage(collection.whereEqualTo("nome", nome), pageSize, afterTag);
+        return queryPage(collection.whereGreaterThanOrEqualTo("nome", nome)
+                .whereLessThanOrEqualTo("nome", nome + "\uf8ff").orderBy("nome"), pageSize, afterTag);
     }
 
     @Override
     public CompletableFuture<Page<Jogo, UUID>> listarPorCategoria(String categoriaId, int pageSize, UUID afterId) {
         Objects.requireNonNull(categoriaId, "ID da categoria não pode ser nulo");
-        DocumentReference reference = db.collection(CategoriaFirestoreMapRepository.COLLECTION_PATH)
-                .document(categoriaId);
-        return queryPage(collection.whereEqualTo("categorias", reference), pageSize, afterId);
+        return queryPage(collection.whereArrayContains("categorias", categoriaId), pageSize, afterId);
     }
 
     @Override

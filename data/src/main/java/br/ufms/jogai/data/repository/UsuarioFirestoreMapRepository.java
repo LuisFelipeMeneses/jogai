@@ -14,6 +14,11 @@ public class UsuarioFirestoreMapRepository extends FirestoreMapRepository<Usuari
 
     public static final String COLLECTION_PATH = "usuarios";
 
+    @Override
+    protected RuntimeException duplicateValueException(String field) {
+        return new UsuarioDuplicadoException(field);
+    }
+
     public UsuarioFirestoreMapRepository() {
         this(FirebaseConfig.getFirestore());
     }
@@ -33,21 +38,21 @@ public class UsuarioFirestoreMapRepository extends FirestoreMapRepository<Usuari
 
     @Override
     protected Map<String, Object> entityToMap(Usuario entity) {
-        return Map.of(
-                "nome", entity.getNome(),
-                "usuario", entity.getUsuario(),
-                "email", entity.getEmail(),
-                "telefone", entity.getTelefone(),
-                "nascimento", toTimestamp(entity.getDataNascimento()),
-                "avaliacao", Map.of(
-                        "qtdAvaliacoesComodante", entity.getQuantidadeAvaliacoesComodante(),
-                        "mediaAvaliacaoComodante", entity.getNotaAvaliacaoComodante(),
-                        "qtdAvaliacoesComodatario", entity.getQuantidadeAvaliacoesComodatario(),
-                        "mediaAvaliacaoComodatario", entity.getNotaAvaliacaoComodatario()
-                ),
-                "status", entity.getStatus().name(),
-                "cadastradoEm", toTimestamp(entity.getDataCadastro())
-        );
+        Map<String, Object> data = new HashMap<>();
+        data.put("nome", entity.getNome());
+        data.put("usuario", entity.getUsuario());
+        data.put("email", entity.getEmail());
+        data.put("telefone", entity.getTelefone());
+        data.put("nascimento", entity.getDataNascimento() == null ? null : toTimestamp(entity.getDataNascimento()));
+        data.put("avaliacao", Map.of(
+                "qtdAvaliacoesComodante", entity.getQuantidadeAvaliacoesComodante(),
+                "mediaAvaliacaoComodante", entity.getNotaAvaliacaoComodante(),
+                "qtdAvaliacoesComodatario", entity.getQuantidadeAvaliacoesComodatario(),
+                "mediaAvaliacaoComodatario", entity.getNotaAvaliacaoComodatario()
+        ));
+        data.put("status", entity.getStatus().name());
+        data.put("cadastradoEm", toTimestamp(entity.getDataCadastro()));
+        return data;
     }
 
     @Override
@@ -62,10 +67,10 @@ public class UsuarioFirestoreMapRepository extends FirestoreMapRepository<Usuari
         return CompletableFuture.completedFuture(Usuario.reconstitute(
                 requiredUUID(doc),
                 requiredString(doc, "nome"),
-                requiredString(doc, "usuario"),
+                optionalString(doc, "usuario"),
                 requiredString(doc, "email"),
-                requiredString(doc, "telefone"),
-                requiredLocalDate(doc, "nascimento"),
+                optionalString(doc, "telefone"),
+                optionalLocalDate(doc, "nascimento"),
                 avaliacao,
                 StatusUsuario.valueOf(requiredString(doc, "status")),
                 requiredInstant(doc, "cadastradoEm")
@@ -91,13 +96,13 @@ public class UsuarioFirestoreMapRepository extends FirestoreMapRepository<Usuari
     @Override
     public CompletableFuture<Optional<Usuario>> buscarPorEmail(String email) {
         Objects.requireNonNull(email);
-        return queryOne(collection.whereEqualTo("email", email));
+        return queryOne(collection.whereEqualTo("email", br.ufms.jogai.domain.util.Validar.email(email)));
     }
 
     @Override
     public CompletableFuture<Optional<Usuario>> buscarPorTelefone(String telefone) {
-        Objects.requireNonNull(telefone);
-        return queryOne(collection.whereEqualTo("telefone", telefone));
+        if (telefone == null || telefone.isBlank()) return CompletableFuture.completedFuture(Optional.empty());
+        return queryOne(collection.whereEqualTo("telefone", br.ufms.jogai.domain.util.Validar.telefone(telefone, false)));
     }
 
     @Override

@@ -9,12 +9,11 @@ import java.time.Period;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * Representa um usuário cadastrado, seus dados pessoais, estado e avaliações.
- */
+/** Representa uma pessoa cadastrada no sistema. */
 public class Usuario extends Entidade<UUID> {
 
     private String nome;
+    // Mantidos para compatibilidade com dados/perfis já existentes; não são obrigatórios no domínio.
     private String usuario;
     private String email;
     private String telefone;
@@ -23,288 +22,80 @@ public class Usuario extends Entidade<UUID> {
     private StatusUsuario status;
     private final Instant dataCadastro;
 
-    /**
-     * Constrói a entidade após validar e atribuir os seus dados.
-     */
-    private Usuario(
-            UUID id,
-            String nome,
-            String usuario,
-            String email,
-            String telefone,
-            LocalDate dataNascimento,
-            AvaliacaoMediaUsuario avaliacao,
-            StatusUsuario status,
-            Instant dataCadastro
-    ) {
+    private Usuario(UUID id, String nome, String usuario, String email, String telefone,
+                    LocalDate dataNascimento, AvaliacaoMediaUsuario avaliacao,
+                    StatusUsuario status, Instant dataCadastro) {
         super(Validar.uuid(id));
-
         setNome(nome);
         setUsuario(usuario);
         setEmail(email);
         setTelefone(telefone);
         setDataNascimento(dataNascimento);
-
         this.avaliacao = Objects.requireNonNull(avaliacao, "A avaliação do usuário não pode ser nula");
         this.status = Objects.requireNonNull(status, "O status do usuário não pode ser nulo");
         this.dataCadastro = Validar.dataCadastro(dataCadastro);
     }
 
-    /**
-     * @return nome completo
-     */
-    public String getNome() {
-        return nome;
-    }
+    public String getNome() { return nome; }
+    public void setNome(String nome) { this.nome = Validar.nomePessoa(nome, true); }
+    public String getUsuario() { return usuario; }
+    public void setUsuario(String usuario) { this.usuario = usuario == null || usuario.isBlank() ? null : Validar.usuario(usuario); }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = Validar.email(Objects.requireNonNull(email, "O email não pode ser nulo")); }
+    public String getTelefone() { return telefone; }
+    public void setTelefone(String telefone) { this.telefone = Validar.telefone(telefone, false); }
+    public LocalDate getDataNascimento() { return dataNascimento; }
+    public void setDataNascimento(LocalDate dataNascimento) { this.dataNascimento = Validar.dataNascimento(dataNascimento, false); }
+    public Instant getDataCadastro() { return dataCadastro; }
+    public StatusUsuario getStatus() { return status; }
+    public boolean isAtivo() { return status == StatusUsuario.ATIVO; }
+    public boolean podeRealizarEmprestimo() { return isAtivo(); }
 
-    /**
-     * Define o nome após validá-lo.
-     *
-     * @param nome nome completo
-     */
-    public void setNome(String nome) {
-        this.nome = Validar.nomePessoa(nome, true);
-    }
-
-    /**
-     * @return nome de usuário
-     */
-    public String getUsuario() {
-        return usuario;
-    }
-
-    /**
-     * Define o usuário após validá-lo.
-     */
-    public void setUsuario(String usuario) {
-        this.usuario = Validar.usuario(usuario);
-    }
-
-    /**
-     * @return endereço de e-mail do usuário
-     */
-    public String getEmail() {
-        return email;
-    }
-
-    /**
-     * Define o e-mail após validá-lo.
-     *
-     * @param email email
-     */
-    public void setEmail(String email) {
-        this.email = Validar.email(Objects.requireNonNull(email, "O email não pode ser nulo"));
-    }
-
-    /**
-     * @return telefone do usuário
-     */
-    public String getTelefone() {
-        return telefone;
-    }
-
-    /**
-     * Define o telefone após validá-lo.
-     *
-     * @param telefone telefone
-     */
-    public void setTelefone(String telefone) {
-        this.telefone = Validar.telefone(telefone, true);
-    }
-
-    /**
-     * @return data de nascimento do usuário
-     */
-    public LocalDate getDataNascimento() {
-        return dataNascimento;
-    }
-
-    /**
-     * Define a data de nascimento após validá-la.
-     *
-     * @param dataNascimento data de nascimento
-     */
-    public void setDataNascimento(LocalDate dataNascimento) {
-        this.dataNascimento = Validar.dataNascimento(dataNascimento, true);
-    }
-
-    /**
-     * Calcula a idade completa na data atual.
-     */
     public static int idade(LocalDate dataNascimento) {
         Objects.requireNonNull(dataNascimento, "A data de nascimento não pode ser nula");
         return Period.between(dataNascimento, LocalDate.now()).getYears();
     }
-
-    /**
-     * Verifica se a pessoa atingiu a idade mínima informada.
-     */
     public static boolean idadeIgualOuMaiorQue(LocalDate dataNascimento, int idade) {
         return idade(dataNascimento) >= idade;
     }
-
-    /**
-     * @return idade atual do usuário em anos completos
-     */
     public int getIdade() {
+        if (dataNascimento == null) throw new IllegalStateException("Data de nascimento não informada");
         return idade(dataNascimento);
     }
+    public boolean isMaiorIdade() { return dataNascimento != null && idadeIgualOuMaiorQue(dataNascimento, 18); }
 
-    /**
-     * @return {@code true} se o usuário tiver pelo menos 18 anos
-     */
-    public boolean isMaiorIdade() {
-        return idadeIgualOuMaiorQue(dataNascimento, 18);
+    public void avaliarComoComodante(int nota) { avaliacao.avaliarComoComodante(nota); }
+    public long getQuantidadeAvaliacoesComodante() { return avaliacao.getQuantidadeAvaliacoesComodante(); }
+    public double getNotaAvaliacaoComodante() { return avaliacao.getMediaAvaliacaoComodante(); }
+    public void avaliarComoComodatario(int nota) { avaliacao.avaliarComoComodatario(nota); }
+    public long getQuantidadeAvaliacoesComodatario() { return avaliacao.getQuantidadeAvaliacoesComodatario(); }
+    public double getNotaAvaliacaoComodatario() { return avaliacao.getMediaAvaliacaoComodatario(); }
+
+    public void ativar() { status = StatusUsuario.ATIVO; }
+    public void inativar() { status = StatusUsuario.INATIVO; }
+    public void bloquear() { status = StatusUsuario.BLOQUEADO; }
+
+    /** Criação alinhada ao cadastro definido no README. */
+    public static Usuario create(String nome, String email, String telefone) {
+        return new Usuario(UUID.randomUUID(), nome, null, email, telefone, null,
+                AvaliacaoMediaUsuario.create(), StatusUsuario.ATIVO, Instant.now());
     }
 
-    /**
-     * @return instante em que o usuário foi cadastrado
-     */
-    public Instant getDataCadastro() {
-        return dataCadastro;
+    /** Sobrecarga legada preservada para perfis que ainda informam usuário e nascimento. */
+    public static Usuario create(String nome, String usuario, String email, String telefone, LocalDate dataNascimento) {
+        return new Usuario(UUID.randomUUID(), nome, usuario, email, telefone, dataNascimento,
+                AvaliacaoMediaUsuario.create(), StatusUsuario.ATIVO, Instant.now());
     }
 
-    /**
-     * @return estado atual do usuário
-     */
-    public StatusUsuario getStatus() {
-        return status;
+    public static Usuario reconstitute(UUID id, String nome, String email, String telefone,
+                                       StatusUsuario status, Instant dataCadastro) {
+        return new Usuario(id, nome, null, email, telefone, null,
+                AvaliacaoMediaUsuario.create(), status, dataCadastro);
     }
 
-    /**
-     * Registra uma avaliação recebida pelo usuário como comodante.
-     *
-     * @param nota nota da avaliação
-     */
-    public void avaliarComoComodante(int nota) {
-        avaliacao.avaliarComoComodante(nota);
-    }
-
-    /**
-     * @return número de avaliações recebidas como comodante
-     */
-    public long getQuantidadeAvaliacoesComodante() {
-        return avaliacao.getQuantidadeAvaliacoesComodante();
-    }
-
-    /**
-     * @return média das avaliações recebidas como comodante
-     */
-    public double getNotaAvaliacaoComodante() {
-        return avaliacao.getMediaAvaliacaoComodante();
-    }
-
-    /**
-     * Registra uma avaliação recebida pelo usuário como comodatário.
-     *
-     * @param nota nota da avaliação
-     */
-    public void avaliarComoComodatario(int nota) {
-        avaliacao.avaliarComoComodatario(nota);
-    }
-
-    /**
-     * @return número de avaliações recebidas como comodatário
-     */
-    public long getQuantidadeAvaliacoesComodatario() {
-        return avaliacao.getQuantidadeAvaliacoesComodatario();
-    }
-
-    /**
-     * @return média das avaliações recebidas como comodatário
-     */
-    public double getNotaAvaliacaoComodatario() {
-        return avaliacao.getMediaAvaliacaoComodatario();
-    }
-
-    /**
-     * Altera o estado do usuário para ativo.
-     */
-    public void ativar() {
-        this.status = StatusUsuario.ATIVO;
-    }
-
-    /**
-     * Altera o estado do usuário para inativo.
-     */
-    public void inativar() {
-        this.status = StatusUsuario.INATIVO;
-    }
-
-    /**
-     * Altera o estado do usuário para bloqueado.
-     */
-    public void bloquear() {
-        this.status = StatusUsuario.BLOQUEADO;
-    }
-
-    /**
-     * Cria um usuário com identificador e data de cadastro gerados automaticamente,
-     * estado ativo e avaliações iniciais vazias.
-     *
-     * @param nome           nome completo
-     * @param usuario        nome de usuário
-     * @param email          endereço de e-mail
-     * @param telefone       telefone de contato
-     * @param dataNascimento data de nascimento
-     * @return usuário recém-criado
-     */
-    public static Usuario create(
-            String nome,
-            String usuario,
-            String email,
-            String telefone,
-            LocalDate dataNascimento
-    ) {
-        return new Usuario(
-                UUID.randomUUID(),
-                nome,
-                usuario,
-                email,
-                telefone,
-                dataNascimento,
-                AvaliacaoMediaUsuario.create(),
-                StatusUsuario.ATIVO,
-                Instant.now()
-        );
-    }
-
-    /**
-     * Reconstrói um usuário a partir dos dados existentes, por exemplo, carregados
-     * de uma fonte de persistência.
-     *
-     * @param id             identificador do usuário
-     * @param nome           nome completo
-     * @param usuario        nome de usuário
-     * @param email          endereço de e-mail
-     * @param telefone       telefone de contato
-     * @param dataNascimento data de nascimento
-     * @param avaliacao      estatísticas de avaliação
-     * @param dataCadastro   instante do cadastro
-     * @param status         estado atual
-     * @return usuário reconstruído
-     */
-    public static Usuario reconstitute(
-            UUID id,
-            String nome,
-            String usuario,
-            String email,
-            String telefone,
-            LocalDate dataNascimento,
-            AvaliacaoMediaUsuario avaliacao,
-            StatusUsuario status,
-            Instant dataCadastro
-    ) {
-        return new Usuario(
-                id,
-                nome,
-                usuario,
-                email,
-                telefone,
-                dataNascimento,
-                avaliacao,
-                status,
-                dataCadastro
-        );
+    public static Usuario reconstitute(UUID id, String nome, String usuario, String email, String telefone,
+                                       LocalDate dataNascimento, AvaliacaoMediaUsuario avaliacao,
+                                       StatusUsuario status, Instant dataCadastro) {
+        return new Usuario(id, nome, usuario, email, telefone, dataNascimento, avaliacao, status, dataCadastro);
     }
 }

@@ -12,6 +12,11 @@ import java.util.concurrent.CompletableFuture;
  */
 public interface UsuarioRepository extends Repository<Usuario, UUID> {
 
+    /** Atalho de cadastro do contrato de usuário; mantém as garantias de unicidade do repositório. */
+    default CompletableFuture<Usuario> cadastrar(Usuario usuario) {
+        return create(usuario);
+    }
+
     /**
      * Lista a primeira página de usuários que correspondem ao nome.
      */

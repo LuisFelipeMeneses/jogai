@@ -52,9 +52,7 @@ public class JogoFirestorePojoRepository extends FirestorePojoRepository<Jogo, U
     @Override
     public CompletableFuture<Page<Jogo, UUID>> listarPorCategoria(String categoriaId, int pageSize, UUID afterId) {
         Objects.requireNonNull(categoriaId, "ID da categoria não pode ser nulo");
-        DocumentReference reference = db.collection(CategoriaFirestoreMapRepository.COLLECTION_PATH)
-                .document(categoriaId);
-        return queryPage(collection.whereEqualTo("categorias", reference), pageSize, afterId);
+        return queryPage(collection.whereArrayContains("categorias", categoriaId), pageSize, afterId);
     }
 
     @Override

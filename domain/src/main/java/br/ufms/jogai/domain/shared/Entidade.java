@@ -3,6 +3,7 @@ package br.ufms.jogai.domain.shared;
 import java.io.Serializable;
 import java.util.Objects;
 
+/** Base class for domain entities identified by a stable ID. */
 public class Entidade<ID extends Serializable> {
 
     protected final ID id;
@@ -17,12 +18,12 @@ public class Entidade<ID extends Serializable> {
 
     @Override
     public final boolean equals(Object o) {
-        if (!(o instanceof Entidade<?> entidade)) return false;
-        return id.equals(entidade.id);
+        return this == o || (o != null && getClass() == o.getClass()
+                && id.equals(((Entidade<?>) o).id));
     }
 
     @Override
-    public int hashCode() {
-        return id.hashCode();
+    public final int hashCode() {
+        return 31 * getClass().hashCode() + id.hashCode();
     }
 }

@@ -6,6 +6,7 @@ import br.ufms.jogai.data.model.UsuarioDocument;
 import br.ufms.jogai.domain.shared.Page;
 import br.ufms.jogai.domain.usuario.StatusUsuario;
 import br.ufms.jogai.domain.usuario.Usuario;
+import br.ufms.jogai.domain.usuario.UsuarioDuplicadoException;
 import br.ufms.jogai.domain.usuario.UsuarioRepository;
 import com.google.cloud.firestore.Firestore;
 
@@ -19,6 +20,11 @@ public class UsuarioFirestorePojoRepository extends FirestorePojoRepository<Usua
         implements UsuarioRepository {
 
     public static final String COLLECTION_PATH = "usuarios";
+
+    @Override
+    protected RuntimeException duplicateValueException(String field) {
+        return new UsuarioDuplicadoException(field);
+    }
 
     public UsuarioFirestorePojoRepository() {
         this(FirebaseConfig.getFirestore());
@@ -57,13 +63,13 @@ public class UsuarioFirestorePojoRepository extends FirestorePojoRepository<Usua
     @Override
     public CompletableFuture<Optional<Usuario>> buscarPorEmail(String email) {
         Objects.requireNonNull(email);
-        return queryOne(collection.whereEqualTo("email", email));
+        return queryOne(collection.whereEqualTo("email", br.ufms.jogai.domain.util.Validar.email(email)));
     }
 
     @Override
     public CompletableFuture<Optional<Usuario>> buscarPorTelefone(String telefone) {
-        Objects.requireNonNull(telefone);
-        return queryOne(collection.whereEqualTo("telefone", telefone));
+        if (telefone == null || telefone.isBlank()) return CompletableFuture.completedFuture(Optional.empty());
+        return queryOne(collection.whereEqualTo("telefone", br.ufms.jogai.domain.util.Validar.telefone(telefone, false)));
     }
 
     @Override

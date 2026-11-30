@@ -5,63 +5,48 @@ import br.ufms.jogai.data.firebase.config.FirebaseConfig;
 import br.ufms.jogai.data.model.ItemEmprestimoDocument;
 import br.ufms.jogai.domain.emprestimo.ItemEmprestimo;
 import br.ufms.jogai.domain.emprestimo.ItemEmprestimoRepository;
+import br.ufms.jogai.domain.emprestimo.StatusItemEmprestimo;
 import br.ufms.jogai.domain.shared.Page;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.Firestore;
 
-import java.util.Objects;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
-import java.util.Set;
 
-public class ItemEmprestimoFirestorePojoRepository extends FirestorePojoRepository<ItemEmprestimo, UUID, ItemEmprestimoDocument>
+/** Persistência POJO de itens individuais dos empréstimos. */
+public class ItemEmprestimoFirestorePojoRepository
+        extends FirestorePojoRepository<ItemEmprestimo, UUID, ItemEmprestimoDocument>
         implements ItemEmprestimoRepository {
+    public static final String COLLECTION_PATH = ItemEmprestimoFirestoreMapRepository.COLLECTION_PATH;
 
-    public static final String COLLECTION_PATH = "itens_emprestimo";
-
-    public ItemEmprestimoFirestorePojoRepository() {
-        this(FirebaseConfig.getFirestore());
-    }
-
+    public ItemEmprestimoFirestorePojoRepository() { this(FirebaseConfig.getFirestore()); }
     public ItemEmprestimoFirestorePojoRepository(Firestore firestore) {
         super(requireFirestore(firestore).collection(COLLECTION_PATH), COLLECTION_PATH,
                 ItemEmprestimoDocument.class, Set.of(),
                 item -> new ItemEmprestimoDocument(requireFirestore(firestore), item),
-                document -> CompletableFuture.completedFuture(document.toEntity(requireFirestore(firestore))));
+                document -> new ExemplarFirestorePojoRepository(firestore).get(document.exemplarId())
+                        .thenApply(exemplar -> document.toEntity(exemplar.orElseThrow(
+                                () -> new IllegalStateException("Exemplar não encontrado")))));
     }
 
-    @Override
-    public CompletableFuture<Optional<ItemEmprestimo>> buscarPorExemplar(UUID exemplarId) {
-        Objects.requireNonNull(exemplarId, "Exemplar não pode ser nulo");
-        DocumentReference reference = db.collection(ExemplarFirestoreMapRepository.COLLECTION_PATH)
-                .document(exemplarId.toString());
-        return queryOne(collection.whereEqualTo("exemplarId", reference));
+    @Override public CompletableFuture<Optional<ItemEmprestimo>> buscarPorExemplar(UUID id) {
+        Objects.requireNonNull(id);
+        DocumentReference ref = db.collection(ExemplarFirestorePojoRepository.COLLECTION_PATH).document(id.toString());
+        return queryOne(collection.whereEqualTo("exemplarId", ref));
     }
-
-    @Override
-    public CompletableFuture<Page<ItemEmprestimo, UUID>> listarPorEmprestimo(
-            UUID emprestimoId, int pageSize, UUID afterId
-    ) {
-        Objects.requireNonNull(emprestimoId, "Empréstimo não pode ser nulo");
-        DocumentReference reference = db.collection(EmprestimoFirestoreMapRepository.COLLECTION_PATH)
-                .document(emprestimoId.toString());
-        return queryPage(collection.whereEqualTo("emprestimoId", reference).orderBy("emprestimoId"), pageSize, afterId);
+    @Override public CompletableFuture<Page<ItemEmprestimo, UUID>> listarPorEmprestimo(UUID id, int size, UUID after) {
+        Objects.requireNonNull(id);
+        DocumentReference ref = db.collection(EmprestimoFirestorePojoRepository.COLLECTION_PATH).document(id.toString());
+        return queryPage(collection.whereEqualTo("emprestimoId", ref).orderBy("emprestimoId"), size, after);
     }
-
-    @Override
-    public CompletableFuture<Optional<ItemEmprestimo>> buscarPendentePorExemplar(UUID exemplarId) {
-        Objects.requireNonNull(exemplarId, "Exemplar não pode ser nulo");
-        DocumentReference reference = db.collection(ExemplarFirestoreMapRepository.COLLECTION_PATH)
-                .document(exemplarId.toString());
-        return queryOne(collection.whereEqualTo("exemplarId", reference).whereEqualTo("dataDevolucao", null));
+    @Override public CompletableFuture<Optional<ItemEmprestimo>> buscarPendentePorExemplar(UUID id) {
+        Objects.requireNonNull(id);
+        DocumentReference ref = db.collection(ExemplarFirestorePojoRepository.COLLECTION_PATH).document(id.toString());
+        return queryOne(collection.whereEqualTo("exemplarId", ref).whereEqualTo("status", StatusItemEmprestimo.PENDENTE.name()));
     }
-
-    @Override
-    public CompletableFuture<Page<ItemEmprestimo, UUID>> listarHistoricoPorExemplar(UUID exemplarId, int pageSize, UUID afterId) {
-        Objects.requireNonNull(exemplarId, "Exemplar não pode ser nulo");
-        DocumentReference reference = db.collection(ExemplarFirestoreMapRepository.COLLECTION_PATH)
-                .document(exemplarId.toString());
-        return queryPage(collection.whereEqualTo("exemplarId", reference).orderBy("dataDevolucao"), pageSize, afterId);
+    @Override public CompletableFuture<Page<ItemEmprestimo, UUID>> listarHistoricoPorExemplar(UUID id, int size, UUID after) {
+        Objects.requireNonNull(id);
+        DocumentReference ref = db.collection(ExemplarFirestorePojoRepository.COLLECTION_PATH).document(id.toString());
+        return queryPage(collection.whereEqualTo("exemplarId", ref).orderBy("dataEfetivaDevolucao"), size, after);
     }
 }

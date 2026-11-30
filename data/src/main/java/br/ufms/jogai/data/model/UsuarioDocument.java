@@ -29,7 +29,7 @@ public record UsuarioDocument(
                 usuario.getUsuario(),
                 usuario.getEmail(),
                 usuario.getTelefone(),
-                EntityDocument.toTimestamp(usuario.getDataNascimento()),
+                usuario.getDataNascimento() == null ? null : EntityDocument.toTimestamp(usuario.getDataNascimento()),
                 new AvaliacaoUsuarioDocument(usuario.getQuantidadeAvaliacoesComodante(), usuario.getNotaAvaliacaoComodante(),
                         usuario.getQuantidadeAvaliacoesComodatario(), usuario.getNotaAvaliacaoComodatario()),
                 usuario.getStatus().name(),
@@ -44,7 +44,7 @@ public record UsuarioDocument(
                 usuario,
                 email,
                 telefone,
-                EntityDocument.toLocalDate(nascimento),
+                nascimento == null ? null : EntityDocument.toLocalDate(nascimento),
                 AvaliacaoMediaUsuario.reconstitute(
                         avaliacao.qtdAvaliacoesComodante(), avaliacao.mediaAvaliacaoComodante(),
                         avaliacao.qtdAvaliacoesComodatario(), avaliacao.mediaAvaliacaoComodatario()

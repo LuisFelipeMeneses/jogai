@@ -3,6 +3,8 @@ package br.ufms.jogai.data;
 import br.ufms.jogai.data.repository.CategoriaFirestoreMapRepository;
 import br.ufms.jogai.data.repository.CategoriaFirestorePojoRepository;
 import br.ufms.jogai.data.repository.EmprestimoFirestoreMapRepository;
+import br.ufms.jogai.data.repository.SolicitacaoEmprestimoFirestoreMapRepository;
+import br.ufms.jogai.data.repository.SolicitacaoEmprestimoFirestorePojoRepository;
 import br.ufms.jogai.data.repository.EmprestimoFirestorePojoRepository;
 import br.ufms.jogai.data.repository.ExemplarFirestoreMapRepository;
 import br.ufms.jogai.data.repository.ExemplarFirestorePojoRepository;
@@ -14,6 +16,7 @@ import br.ufms.jogai.data.repository.UsuarioFirestoreMapRepository;
 import br.ufms.jogai.data.repository.UsuarioFirestorePojoRepository;
 import br.ufms.jogai.domain.emprestimo.Emprestimo;
 import br.ufms.jogai.domain.emprestimo.ItemEmprestimo;
+import br.ufms.jogai.domain.emprestimo.SolicitacaoEmprestimo;
 import br.ufms.jogai.domain.jogo.CategoriaJogo;
 import br.ufms.jogai.domain.jogo.EstadoConservacao;
 import br.ufms.jogai.domain.jogo.Exemplar;
@@ -33,7 +36,7 @@ import java.util.UUID;
 public class Main {
 
     public static void main(String[] args) throws Exception {
-        //criarDados();
+        criarDados();
         buscarDados();
     }
 
@@ -79,12 +82,22 @@ public class Main {
         imprimir("Exemplar criado (Map)", new ExemplarFirestoreMapRepository().create(exemplar).get());
         imprimir("Exemplar salvo (POJO)", new ExemplarFirestorePojoRepository().save(exemplar).get());
 
-        var emprestimo = Emprestimo.create(
-                new UsuarioInfo(proprietario),
-                new UsuarioInfo(tomador),
-                LocalDate.now().plusDays(7)
-        );
-        emprestimo.adicionarItem(exemplar, "Jogo completo");
+        var solicitacao = SolicitacaoEmprestimo.create(
+                tomador.getId(), proprietario.getId(), java.util.List.of(exemplar.getId()));
+        var solicitacaoMap = new SolicitacaoEmprestimoFirestoreMapRepository();
+        var solicitacaoPojo = new SolicitacaoEmprestimoFirestorePojoRepository();
+        imprimir("Solicitação criada (Map)", solicitacaoMap.create(solicitacao).get());
+        imprimir("Solicitação salva (POJO)", solicitacaoPojo.save(solicitacao).get());
+
+        solicitacao.aceitar(proprietario.getId(), Instant.now());
+        var emprestimo = Emprestimo.create(solicitacao,
+                new UsuarioInfo(proprietario), new UsuarioInfo(tomador),
+                java.util.List.of(exemplar), "Jogo completo");
+        solicitacao.vincularEmprestimo(emprestimo.getId());
+        imprimir("Solicitação atualizada (Map)", solicitacaoMap.save(solicitacao).get());
+        imprimir("Solicitação atualizada (POJO)", solicitacaoPojo.save(solicitacao).get());
+        emprestimo.confirmarEntrega(Instant.now());
+        new ExemplarFirestoreMapRepository().save(exemplar).get();
         ItemEmprestimo item = emprestimo.getItens().iterator().next();
         imprimir("Item criado (Map)", new ItemEmprestimoFirestoreMapRepository().create(item).get());
         imprimir("Item salvo (POJO)", new ItemEmprestimoFirestorePojoRepository().save(item).get());
@@ -158,10 +171,10 @@ public class Main {
 
         imprimir("Exemplar por ID (Map)", exemplarMap.get(exemplar.getId()).get());
         imprimir("Exemplar por ID (POJO)", exemplarPojo.get(exemplar.getId()).get());
-        imprimir("Exemplar por nome (Map)", exemplarMap.buscarPorNome(exemplar.getJogoInfo().nome()).get());
-        imprimir("Exemplar por nome (POJO)", exemplarPojo.buscarPorNome(exemplar.getJogoInfo().nome()).get());
-        imprimir("Exemplares por nome (Map)", exemplarMap.listarPorNome(exemplar.getJogoInfo().nome()).get());
-        imprimir("Exemplares por nome (POJO)", exemplarPojo.listarPorNome(exemplar.getJogoInfo().nome()).get());
+        imprimir("Exemplar por nome (Map)", exemplarMap.buscarPorCodigo(exemplar.getCodigo()).get());
+        imprimir("Exemplar por nome (POJO)", exemplarPojo.buscarPorCodigo(exemplar.getCodigo()).get());
+        imprimir("Exemplares por nome (Map)", exemplarMap.listarPorCodigo(exemplar.getCodigo()).get());
+        imprimir("Exemplares por nome (POJO)", exemplarPojo.listarPorCodigo(exemplar.getCodigo()).get());
         imprimir("Exemplares por proprietário (Map)",
                 exemplarMap.listarPorProprietario(exemplar.getProprietarioInfo().id()).get());
         imprimir("Exemplares por proprietário (POJO)",
@@ -192,7 +205,7 @@ public class Main {
         imprimir("Empréstimos por proprietário (POJO)",
                 emprestimoPojo.listarPorProprietario(emprestimo.getProprietario().id()).get());
 
-        Instant inicio = emprestimo.getDataEmprestimo().toInstant(ZoneOffset.UTC).minusSeconds(1);
+        Instant inicio = emprestimo.getDataEmprestimo().minusSeconds(1);
         Instant fim = Instant.now().plusSeconds(1);
         imprimir("Empréstimos no período (Map)", emprestimoMap.listarPorPeriodo(inicio, fim).get());
         imprimir("Empréstimos no período (POJO)", emprestimoPojo.listarPorPeriodo(inicio, fim).get());
